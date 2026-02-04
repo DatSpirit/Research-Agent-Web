@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Brain, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { Brain, ChevronDown, ChevronUp } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import type { ThinkingState } from '../services/ThinkingEngine';
 
 interface ThinkingOverlayProps {
@@ -8,9 +8,18 @@ interface ThinkingOverlayProps {
 }
 
 export function ThinkingOverlay({ state }: ThinkingOverlayProps) {
-    const [isExpanded, setIsExpanded] = useState(true);
-    const [showHistory, setShowHistory] = useState(false);
+    // Start collapsed by default
+    const [isExpanded, setIsExpanded] = useState(false);
 
+    // Auto-collapse after initial render
+    useEffect(() => {
+        if (state.isThinking) {
+            // Keep collapsed during thinking
+            setIsExpanded(false);
+        }
+    }, [state.isThinking]);
+
+    // Don't render if no thoughts
     if (!state.currentThought && state.thoughtHistory.length === 0) {
         return null;
     }
@@ -18,87 +27,60 @@ export function ThinkingOverlay({ state }: ThinkingOverlayProps) {
     return (
         <AnimatePresence>
             <motion.div
-                initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 20, scale: 0.95 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-                className="thinking-panel"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="fixed bottom-4 right-4 z-40 max-w-xs"
             >
-                {/* Header */}
-                <div
-                    className="thinking-header cursor-pointer select-none"
-                    onClick={() => setIsExpanded(!isExpanded)}
-                >
-                    <div className="relative">
-                        <Brain className="thinking-brain text-accent" />
-                        {state.isThinking && (
-                            <motion.div
-                                className="absolute -top-1 -right-1 w-2 h-2 bg-accent rounded-full"
-                                animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
-                                transition={{ duration: 1, repeat: Infinity }}
-                            />
+                <div className="bg-surface/95 backdrop-blur-md border border-border rounded-xl shadow-xl overflow-hidden">
+                    {/* Mini Header - Always visible */}
+                    <div
+                        className="flex items-center gap-2 p-3 cursor-pointer hover:bg-white/5 transition-colors"
+                        onClick={() => setIsExpanded(!isExpanded)}
+                    >
+                        <div className="relative">
+                            <Brain className="w-4 h-4 text-primary" />
+                            {state.isThinking && (
+                                <motion.div
+                                    className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-primary rounded-full"
+                                    animate={{ scale: [1, 1.3, 1], opacity: [1, 0.6, 1] }}
+                                    transition={{ duration: 0.8, repeat: Infinity }}
+                                />
+                            )}
+                        </div>
+                        <span className="text-xs font-medium text-foreground flex-1">
+                            {state.isThinking ? 'AI đang suy nghĩ...' : 'Hoàn tất'}
+                        </span>
+                        {isExpanded ? (
+                            <ChevronDown className="w-3 h-3 text-muted" />
+                        ) : (
+                            <ChevronUp className="w-3 h-3 text-muted" />
                         )}
                     </div>
-                    <span className="flex-1">
-                        {state.isThinking ? 'Thinking...' : 'AI Reasoning'}
-                    </span>
-                    <Sparkles className="w-4 h-4 text-primary/60" />
-                    {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 text-muted" />
-                    ) : (
-                        <ChevronUp className="w-4 h-4 text-muted" />
-                    )}
-                </div>
 
-                {/* Content */}
-                <AnimatePresence>
-                    {isExpanded && (
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="overflow-hidden"
-                        >
-                            {/* Current Thought */}
-                            <div className="max-h-40 overflow-y-auto">
-                                <p className="thinking-text">
-                                    {state.currentThought || 'Waiting for next action...'}
-                                    {state.isThinking && <span className="thinking-cursor" />}
-                                </p>
-                            </div>
-
-                            {/* History Toggle */}
-                            {state.thoughtHistory.length > 1 && (
-                                <div className="mt-3 pt-3 border-t border-white/10">
-                                    <button
-                                        onClick={() => setShowHistory(!showHistory)}
-                                        className="text-xs text-muted hover:text-foreground transition-colors"
-                                    >
-                                        {showHistory ? 'Hide' : 'Show'} thought history ({state.thoughtHistory.length})
-                                    </button>
-
-                                    <AnimatePresence>
-                                        {showHistory && (
-                                            <motion.div
-                                                initial={{ height: 0, opacity: 0 }}
-                                                animate={{ height: 'auto', opacity: 1 }}
-                                                exit={{ height: 0, opacity: 0 }}
-                                                className="mt-2 space-y-2 max-h-32 overflow-y-auto"
-                                            >
-                                                {state.thoughtHistory.slice(0, -1).reverse().map((thought, i) => (
-                                                    <p key={i} className="text-xs text-muted/60 italic">
-                                                        {thought.slice(0, 100)}...
-                                                    </p>
-                                                ))}
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
+                    {/* Expanded Content */}
+                    <AnimatePresence>
+                        {isExpanded && (
+                            <motion.div
+                                initial={{ height: 0 }}
+                                animate={{ height: 'auto' }}
+                                exit={{ height: 0 }}
+                                className="overflow-hidden"
+                            >
+                                <div className="px-3 pb-3 border-t border-border pt-2">
+                                    <p className="text-xs text-muted leading-relaxed max-h-24 overflow-y-auto">
+                                        {state.currentThought || 'Chờ xử lý tiếp theo...'}
+                                    </p>
+                                    {state.thoughtHistory.length > 1 && (
+                                        <p className="text-[10px] text-muted/60 mt-2">
+                                            {state.thoughtHistory.length} bước suy nghĩ
+                                        </p>
+                                    )}
                                 </div>
-                            )}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
             </motion.div>
         </AnimatePresence>
     );

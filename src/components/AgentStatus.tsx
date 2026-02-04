@@ -1,159 +1,189 @@
-import { Bot, CheckCircle, FileText, Globe, ListTree, PenTool, Brain } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Bot, CheckCircle, FileText, Globe, ListTree, PenTool, ChevronDown, ChevronUp } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
 import { cn } from '../lib/utils';
 
 export type AgentRole = 'Manager' | 'Researcher' | 'Architect' | 'Writer' | 'Reviewer';
 export type AgentState = 'idle' | 'working' | 'completed' | 'waiting';
 
-interface AgentCardProps {
-    role: AgentRole;
-    state: AgentState;
-    log: string;
-    icon: React.ReactNode;
-    delay: number;
-}
-
-function AgentCard({ role, state, log, icon, delay }: AgentCardProps) {
-    const isWorking = state === 'working';
-    const isCompleted = state === 'completed';
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay, duration: 0.4 }}
-            className={cn(
-                "agent-card",
-                isWorking && "active",
-                isCompleted && "border-green-500/30 bg-green-500/5"
-            )}
-        >
-            {/* Header */}
-            <div className="flex items-start justify-between mb-4">
-                <div className={cn(
-                    "agent-icon",
-                    isWorking && "active",
-                    isCompleted && "from-green-500/20 to-emerald-500/20"
-                )}>
-                    {icon}
-                </div>
-
-                {isWorking && (
-                    <motion.div
-                        animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                    >
-                        <Brain className="w-5 h-5 text-accent" />
-                    </motion.div>
-                )}
-
-                {isCompleted && (
-                    <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: 'spring', stiffness: 500 }}
-                    >
-                        <CheckCircle className="w-5 h-5 text-green-400" />
-                    </motion.div>
-                )}
-            </div>
-
-            {/* Role & Status */}
-            <h3 className="font-semibold text-lg text-foreground">{role}</h3>
-            <p className={cn(
-                "text-xs uppercase tracking-wider mb-3 font-medium",
-                isWorking ? "text-accent" : isCompleted ? "text-green-400" : "text-muted"
-            )}>
-                {isWorking ? "● Processing" : state}
-            </p>
-
-            {/* Terminal Output */}
-            <div className="relative h-16 bg-black/30 rounded-lg p-3 font-mono text-xs overflow-hidden border border-white/5">
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none z-10" />
-                <p className={cn(
-                    "text-muted line-clamp-3",
-                    isWorking && "text-foreground/80"
-                )}>
-                    {log || "Waiting for task..."}
-                    {isWorking && <span className="thinking-cursor" />}
-                </p>
-            </div>
-
-            {/* Progress Bar */}
-            {isWorking && (
-                <div className="progress-bar mt-4">
-                    <motion.div
-                        className="progress-bar-fill"
-                        initial={{ width: '0%' }}
-                        animate={{ width: '100%' }}
-                        transition={{ duration: 8, ease: 'linear', repeat: Infinity }}
-                    />
-                </div>
-            )}
-        </motion.div>
-    );
-}
-
 interface AgentStatusProps {
     currentStep: AgentRole | null;
     agentLogs: Record<AgentRole, string>;
-    progress?: number; // Optional: 0-100 for academic mode
 }
 
-export function AgentStatus({ currentStep, agentLogs, progress }: AgentStatusProps) {
+const agentIcons: Record<AgentRole, React.ReactNode> = {
+    'Manager': <Bot className="w-4 h-4" />,
+    'Researcher': <Globe className="w-4 h-4" />,
+    'Architect': <ListTree className="w-4 h-4" />,
+    'Writer': <PenTool className="w-4 h-4" />,
+    'Reviewer': <FileText className="w-4 h-4" />,
+};
+
+const steps: AgentRole[] = ['Manager', 'Researcher', 'Architect', 'Writer', 'Reviewer'];
+
+export function AgentStatus({ currentStep, agentLogs }: AgentStatusProps) {
+    const [isExpanded, setIsExpanded] = useState(false);
+
+    const currentIndex = currentStep ? steps.indexOf(currentStep) : -1;
+    const progress = currentStep ? Math.round(((currentIndex + 1) / steps.length) * 100) : 0;
+
     const getStatus = (role: AgentRole): AgentState => {
         if (!currentStep) return 'idle';
-        const steps: AgentRole[] = ['Manager', 'Researcher', 'Architect', 'Writer', 'Reviewer'];
-        const currentIndex = steps.indexOf(currentStep);
         const roleIndex = steps.indexOf(role);
-
         if (role === currentStep) return 'working';
         if (roleIndex < currentIndex) return 'completed';
         return 'waiting';
     };
 
-    const agents: { role: AgentRole; icon: React.ReactNode; description: string }[] = [
-        { role: 'Manager', icon: <Bot className="w-6 h-6" />, description: 'Plans & orchestrates' },
-        { role: 'Researcher', icon: <Globe className="w-6 h-6" />, description: 'Gathers sources' },
-        { role: 'Architect', icon: <ListTree className="w-6 h-6" />, description: 'Structures content' },
-        { role: 'Writer', icon: <PenTool className="w-6 h-6" />, description: 'Drafts sections' },
-        { role: 'Reviewer', icon: <FileText className="w-6 h-6" />, description: 'Quality check' },
-    ];
+    if (!currentStep) return null;
 
     return (
-        <div className="py-8 space-y-6">
-            {/* Overall Progress (for academic mode) */}
-            {progress !== undefined && (
-                <div className="glass-card p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-foreground">Overall Progress</span>
-                        <span className="text-sm text-accent">{progress}%</span>
-                    </div>
-                    <div className="progress-bar">
+        <div className="py-4">
+            {/* Compact Progress Bar */}
+            <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="glass-card p-4"
+            >
+                {/* Header - Clickable to expand */}
+                <div
+                    className="flex items-center justify-between cursor-pointer select-none"
+                    onClick={() => setIsExpanded(!isExpanded)}
+                >
+                    <div className="flex items-center gap-3">
                         <motion.div
-                            className="progress-bar-fill"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${progress}%` }}
-                            transition={{ duration: 0.5 }}
-                        />
+                            animate={{ rotate: 360 }}
+                            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                            className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center"
+                        >
+                            {agentIcons[currentStep]}
+                        </motion.div>
+                        <div>
+                            <p className="font-medium text-sm text-foreground">
+                                {currentStep} Agent đang xử lý...
+                            </p>
+                            <p className="text-xs text-muted line-clamp-1 max-w-md">
+                                {agentLogs[currentStep] || 'Đang làm việc...'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm font-medium text-primary">{progress}%</span>
+                        {isExpanded ? (
+                            <ChevronUp className="w-4 h-4 text-muted" />
+                        ) : (
+                            <ChevronDown className="w-4 h-4 text-muted" />
+                        )}
                     </div>
                 </div>
-            )}
 
-            {/* Agent Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                {agents.map((agent, index) => (
-                    <AgentCard
-                        key={agent.role}
-                        role={agent.role}
-                        icon={agent.icon}
-                        state={getStatus(agent.role)}
-                        log={agentLogs[agent.role]}
-                        delay={index * 0.08}
+                {/* Progress Bar */}
+                <div className="mt-3 progress-bar">
+                    <motion.div
+                        className="progress-bar-fill"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${progress}%` }}
+                        transition={{ duration: 0.5 }}
                     />
-                ))}
-            </div>
+                </div>
+
+                {/* Step Indicators */}
+                <div className="mt-3 flex justify-between">
+                    {steps.map((step, idx) => {
+                        const status = getStatus(step);
+                        return (
+                            <div
+                                key={step}
+                                className="flex flex-col items-center gap-1"
+                            >
+                                <div className={cn(
+                                    "w-6 h-6 rounded-full flex items-center justify-center transition-all",
+                                    status === 'completed' && "bg-green-500/20 text-green-400",
+                                    status === 'working' && "bg-primary/20 text-primary animate-pulse",
+                                    status === 'waiting' && "bg-white/5 text-muted"
+                                )}>
+                                    {status === 'completed' ? (
+                                        <CheckCircle className="w-3 h-3" />
+                                    ) : (
+                                        <span className="text-[10px] font-medium">{idx + 1}</span>
+                                    )}
+                                </div>
+                                <span className={cn(
+                                    "text-[10px] hidden sm:block",
+                                    status === 'working' ? "text-primary font-medium" : "text-muted"
+                                )}>
+                                    {step}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {/* Expanded Details */}
+                <AnimatePresence>
+                    {isExpanded && (
+                        <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden"
+                        >
+                            <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
+                                {steps.map((step) => {
+                                    const status = getStatus(step);
+                                    return (
+                                        <div
+                                            key={step}
+                                            className={cn(
+                                                "flex items-start gap-3 p-2 rounded-lg transition-colors",
+                                                status === 'working' && "bg-primary/10",
+                                                status === 'completed' && "bg-green-500/5"
+                                            )}
+                                        >
+                                            <div className={cn(
+                                                "mt-0.5",
+                                                status === 'completed' && "text-green-400",
+                                                status === 'working' && "text-primary",
+                                                status === 'waiting' && "text-muted/50"
+                                            )}>
+                                                {agentIcons[step]}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className={cn(
+                                                        "text-sm font-medium",
+                                                        status === 'waiting' && "text-muted/50"
+                                                    )}>
+                                                        {step}
+                                                    </span>
+                                                    {status === 'completed' && (
+                                                        <CheckCircle className="w-3 h-3 text-green-400" />
+                                                    )}
+                                                    {status === 'working' && (
+                                                        <motion.span
+                                                            animate={{ opacity: [1, 0.5, 1] }}
+                                                            transition={{ duration: 1, repeat: Infinity }}
+                                                            className="text-xs text-primary"
+                                                        >
+                                                            ● Processing
+                                                        </motion.span>
+                                                    )}
+                                                </div>
+                                                {agentLogs[step] && (
+                                                    <p className="text-xs text-muted line-clamp-2 mt-0.5">
+                                                        {agentLogs[step]}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </motion.div>
         </div>
     );
 }
-
