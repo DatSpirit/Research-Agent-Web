@@ -1,3 +1,5 @@
+import { getCacheKey, getFromCache, setToCache } from './cache';
+
 export interface LLMResponse {
     content: string;
     provider: string;
@@ -56,6 +58,16 @@ export class LLMService {
     }
 
     async generate(prompt: string, systemPrompt: string = "You are a helpful AI assistant."): Promise<LLMResponse> {
+        // Check cache first
+        const cacheKey = getCacheKey(prompt, systemPrompt);
+        const cached = getFromCache(cacheKey);
+        if (cached) {
+            return {
+                content: cached.content,
+                provider: cached.provider
+            };
+        }
+
         // 1. Try OpenRouter (Primary)
         try {
             if (!this.openRouterKey) throw new Error("No OpenRouter Key");
@@ -84,10 +96,13 @@ export class LLMService {
                 throw new Error(`OpenRouter failed: ${response.status} - ${errText}`);
             }
             const data = await response.json();
-            return {
+            const result = {
                 content: data.choices[0].message.content,
                 provider: "OpenRouter (Gemini 2.0 Flash)"
             };
+            // Cache successful response
+            setToCache(cacheKey, result.content, result.provider);
+            return result;
         } catch (e) {
             console.warn("OpenRouter failed, switching to Google AI...", e);
         }
@@ -116,10 +131,13 @@ export class LLMService {
                 throw new Error(`Google API failed: ${response.status} - ${errText}`);
             }
             const data = await response.json();
-            return {
+            const result = {
                 content: data.candidates[0].content.parts[0].text,
                 provider: "Google Gemini 2.0 Flash"
             };
+            // Cache successful response
+            setToCache(cacheKey, result.content, result.provider);
+            return result;
 
         } catch (e) {
             console.warn("Google AI failed, switching to Groq...", e);
@@ -155,10 +173,13 @@ export class LLMService {
                 throw new Error(`Groq failed: ${response.status} - ${errText}`);
             }
             const data = await response.json();
-            return {
+            const result = {
                 content: data.choices[0].message.content,
                 provider: "Groq (Llama 3.1)"
             };
+            // Cache successful response
+            setToCache(cacheKey, result.content, result.provider);
+            return result;
         } catch (e) {
             console.error("All providers failed.", e);
             return {
@@ -170,4 +191,3 @@ export class LLMService {
 }
 
 export const llmService = new LLMService();
-
