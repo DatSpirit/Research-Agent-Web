@@ -1,0 +1,466 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ========================================
+   PRO TIER DESIGN SYSTEM - Phase 4
+   ======================================== */
+
+:root,
+:root.dark {
+  /* Claude-inspired Dark Theme */
+  --color-background: 28 25 23;
+  /* Warm dark brown - #1c1917 */
+  --color-surface: 41 37 36;
+  /* Slightly lighter - #292524 */
+  --color-card: 51 47 45;
+  /* Card background - #332f2d */
+
+  /* High-contrast text */
+  --color-foreground: 250 250 249;
+  /* Near white - #fafaf9 */
+  --color-muted: 168 162 158;
+  /* Visible gray - #a8a29e */
+
+  /* Border */
+  --color-border: 68 64 60;
+  /* Visible border - #44403c */
+
+  /* Brand - Claude Orange */
+  --color-primary: 217 119 6;
+  /* Amber - #d97706 */
+  --color-accent: 234 88 12;
+  /* Orange - #ea580c */
+
+  /* Status */
+  --color-success: 34 197 94;
+  --color-warning: 245 158 11;
+  --color-error: 239 68 68;
+
+  /* Gradients - Subtle for dark mode */
+  --gradient-primary: linear-gradient(135deg, #d97706, #ea580c);
+  --gradient-glow: radial-gradient(ellipse at center, rgba(217, 119, 6, 0.15), transparent 70%);
+  --gradient-mesh:
+    radial-gradient(at 40% 20%, rgba(217, 119, 6, 0.06) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, rgba(234, 88, 12, 0.05) 0px, transparent 50%),
+    radial-gradient(at 0% 50%, rgba(217, 119, 6, 0.04) 0px, transparent 50%);
+}
+
+/* Claude-inspired Light Theme */
+:root.light {
+  --color-background: 255 255 255;
+  /* Pure white */
+  --color-surface: 250 250 249;
+  /* Off-white - #fafaf9 */
+  --color-card: 245 245 244;
+  /* Light gray - #f5f5f4 */
+
+  /* High-contrast text for light mode */
+  --color-foreground: 28 25 23;
+  /* Near black - #1c1917 */
+  --color-muted: 87 83 78;
+  /* Dark gray - #57534e */
+
+  /* Border */
+  --color-border: 214 211 209;
+  /* Light border - #d6d3d1 */
+
+  /* Gradients - Very subtle for light mode */
+  --gradient-glow: radial-gradient(ellipse at center, rgba(217, 119, 6, 0.06), transparent 70%);
+  --gradient-mesh:
+    radial-gradient(at 40% 20%, rgba(217, 119, 6, 0.03) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, rgba(234, 88, 12, 0.02) 0px, transparent 50%),
+    radial-gradient(at 0% 50%, rgba(217, 119, 6, 0.02) 0px, transparent 50%);
+}
+
+/* ========================================
+   BASE STYLES
+   ======================================== */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+    background-image: var(--gradient-mesh);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Space Grotesk', sans-serif;
+    @apply font-semibold tracking-tight;
+  }
+}
+
+/* ========================================
+   GLASSMORPHISM COMPONENTS
+   ======================================== */
+
+@layer components {
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-xl;
+  }
+
+  .glass-hover {
+    @apply glass transition-all duration-300;
+  }
+
+  .glass-hover:hover {
+    @apply bg-white/10 border-white/20 shadow-2xl;
+    transform: translateY(-2px);
+  }
+
+  .glass-card {
+    @apply glass rounded-2xl p-6;
+  }
+
+  .glass-input {
+    @apply glass rounded-xl px-4 py-3 text-foreground placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-200;
+  }
+}
+
+/* ========================================
+   BUTTONS
+   ======================================== */
+
+@layer components {
+  .btn-primary {
+    @apply relative overflow-hidden px-6 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-primary to-secondary shadow-lg shadow-primary/25 transition-all duration-300 ease-out;
+  }
+
+  .btn-primary:hover {
+    @apply shadow-xl shadow-primary/40;
+    transform: translateY(-2px) scale(1.02);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* Glow effect */
+  .btn-primary::before {
+    content: '';
+    @apply absolute inset-0 rounded-xl opacity-0 transition-opacity duration-300;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.3), transparent 70%);
+  }
+
+  .btn-primary:hover::before {
+    @apply opacity-100;
+  }
+
+  .btn-secondary {
+    @apply glass-hover px-6 py-3 rounded-xl font-medium text-foreground;
+  }
+
+  .btn-ghost {
+    @apply px-4 py-2 rounded-lg font-medium text-muted hover:text-foreground hover:bg-white/5 transition-all duration-200;
+  }
+}
+
+/* ========================================
+   THINKING OVERLAY STYLES
+   ======================================== */
+
+@layer components {
+  .thinking-panel {
+    @apply glass-card fixed bottom-4 right-4 w-96 max-h-80 overflow-hidden z-50;
+    animation: slideUp 0.3s ease-out;
+  }
+
+  .thinking-text {
+    @apply font-mono text-sm text-muted leading-relaxed;
+  }
+
+  .thinking-cursor {
+    @apply inline-block w-2 h-4 bg-accent ml-1;
+    animation: blink 1s infinite;
+  }
+
+  .thinking-header {
+    @apply flex items-center gap-2 text-accent font-medium mb-3;
+  }
+
+  .thinking-brain {
+    @apply w-5 h-5;
+    animation: pulse 2s ease-in-out infinite;
+  }
+}
+
+/* ========================================
+   AGENT CARDS
+   ======================================== */
+
+@layer components {
+  .agent-card {
+    @apply glass-card relative overflow-hidden transition-all duration-500;
+  }
+
+  .agent-card.active {
+    @apply border-primary/50 bg-primary/10;
+    box-shadow:
+      0 0 20px rgba(99, 102, 241, 0.2),
+      0 0 40px rgba(99, 102, 241, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .agent-card.active::before {
+    content: '';
+    @apply absolute inset-0 opacity-50;
+    background: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.3), transparent 60%);
+    animation: breathe 3s ease-in-out infinite;
+  }
+
+  .agent-icon {
+    @apply w-12 h-12 rounded-xl flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20;
+  }
+
+  .agent-icon.active {
+    @apply from-primary to-secondary;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+}
+
+/* ========================================
+   REPORT VIEWER
+   ======================================== */
+
+@layer components {
+  .report-container {
+    @apply glass-card max-w-none p-8;
+  }
+
+  .report-container h1 {
+    @apply text-3xl font-bold text-foreground mb-6;
+  }
+
+  .report-container h2 {
+    @apply text-2xl font-semibold text-foreground/90 mt-8 mb-4 pb-2 border-b border-white/10;
+  }
+
+  .report-container h3 {
+    @apply text-xl font-medium text-foreground/80 mt-6 mb-3;
+  }
+
+  .report-container p {
+    @apply text-muted leading-relaxed mb-4;
+  }
+
+  .report-container ul,
+  .report-container ol {
+    @apply text-muted space-y-2 mb-4 pl-6;
+  }
+
+  .report-container li {
+    @apply leading-relaxed;
+  }
+
+  .report-container strong {
+    @apply text-foreground font-semibold;
+  }
+
+  .report-container code {
+    @apply bg-secondary px-1.5 py-0.5 rounded text-accent font-mono text-sm;
+  }
+
+  .report-container pre {
+    @apply bg-secondary p-4 rounded-xl overflow-x-auto;
+  }
+
+  .report-container blockquote {
+    @apply border-l-4 border-primary/50 pl-4 italic text-muted/80;
+  }
+
+  .report-container table {
+    @apply w-full border-collapse;
+  }
+
+  .report-container th {
+    @apply glass text-left p-3 font-semibold;
+  }
+
+  .report-container td {
+    @apply border-t border-white/5 p-3;
+  }
+
+  .report-toc {
+    @apply glass-card sticky top-4 p-4 rounded-xl;
+  }
+
+  .report-toc a {
+    @apply block py-1.5 text-sm text-muted hover:text-foreground transition-colors;
+  }
+
+  .report-toc a.active {
+    @apply text-primary font-medium;
+  }
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes blink {
+
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  51%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes breathe {
+
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+  }
+
+  to {
+    box-shadow: 0 0 25px rgba(99, 102, 241, 0.6);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Gradient text animation */
+.gradient-text {
+  @apply text-transparent bg-clip-text;
+  background-image: var(--gradient-primary);
+  background-size: 200% auto;
+  animation: shimmer 3s linear infinite;
+}
+
+/* Floating animation */
+.float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* ========================================
+   PROGRESS BAR
+   ======================================== */
+
+@layer components {
+  .progress-bar {
+    @apply h-2 rounded-full bg-secondary overflow-hidden;
+  }
+
+  .progress-bar-fill {
+    @apply h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-all duration-500;
+  }
+}
+
+/* ========================================
+   SCROLLBAR
+   ======================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #18181b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.5);
+}
+
+/* ========================================
+   TAILWIND THEME EXTENSIONS
+   ======================================== */
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
